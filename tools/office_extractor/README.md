@@ -20,18 +20,26 @@ pip install -r requirements.txt
 
 ### 提取单个文件
 
+从项目根目录（memory 目录）运行：
+
 ```bash
-python -m office_extractor extract-file input.docx output.txt
+python -m tools.office_extractor.cli extract-file input.docx output.txt
+```
+
+或者直接运行脚本：
+
+```bash
+python tools/office_extractor/cli.py extract-file input.docx output.txt
 ```
 
 ### 提取URL
 
 ```bash
 # 公开网页
-python -m office_extractor extract-url "https://example.com/article" output.txt
+python -m tools.office_extractor.cli extract-url "https://example.com/article" output.txt
 
 # 需要登录的私有文档（保存浏览器cookie到文件）
-python -m office_extractor extract-url --cookie cookie.txt "https://alidocs.dingtalk.com/..." output.txt
+python -m tools.office_extractor.cli extract-url --cookie cookie.txt "https://alidocs.dingtalk.com/..." output.txt
 ```
 
 Cookie文件格式就是从浏览器复制出来的原始cookie字符串，例如:
@@ -43,11 +51,13 @@ cookie1=value1; cookie2=value2;
 
 ```bash
 # 输出为拆分的txt文件，保持原目录结构
-python -m office_extractor extract-dir ./my-documents ./output --format txt
+python -m tools.office_extractor.cli extract-dir ./my-documents ./output --format txt
 
 # 输出为JSON Lines文件，便于直接导入RAG系统
-python -m office_extractor extract-dir ./my-documents index.jsonl --format jsonl
+python -m tools.office_extractor.cli extract-dir ./my-documents index.jsonl --format jsonl
 ```
+
+**注意：** 从项目根目录（memory 目录）运行，或者将 `tools` 目录添加到 `PYTHONPATH` 环境变量。
 
 JSON Lines格式每行一个文档:
 ```json
