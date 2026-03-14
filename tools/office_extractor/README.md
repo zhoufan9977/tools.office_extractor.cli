@@ -7,6 +7,7 @@
 - **Word**: `.docx` `.docm`
 - **PowerPoint**: `.pptx` `.ppsx`
 - **Excel**: `.xlsx` `.xlsm`
+- **Markdown**: `.md` `.markdown`
 - **网页**: `http://` `https://` (支持Cookie访问私有文档如钉钉文档、语雀等)
 
 ## 安装
@@ -64,6 +65,44 @@ JSON Lines格式每行一个文档:
 {"file_path": "relative/path/doc.docx", "full_path": "/absolute/path/doc.docx", "content": "提取的文本内容..."}
 ```
 
+## Markdown 转 PDF
+
+支持将 Markdown 文件转换为美观的 PDF 文档，支持中文、表格、自定义样式。
+
+### 转换单个文件
+
+```bash
+# 使用默认样式
+python -m tools.office_extractor.cli md-to-pdf input.md output.pdf
+
+# 使用自定义 CSS
+python -m tools.office_extractor.cli md-to-pdf input.md output.pdf --css my-style.css
+```
+
+### 批量转换目录
+
+```bash
+python -m tools.office_extractor.cli md-to-pdf-dir ./markdown ./pdfs
+```
+
+### Python API
+
+```python
+from tools.office_extractor.converter import MarkdownPdfConverter
+
+# 使用默认 CSS
+converter = MarkdownPdfConverter()
+# 自定义 CSS
+# converter = MarkdownPdfConverter("my-style.css")
+success = converter.convert("input.md", "output.pdf")
+```
+
+**特性：**
+- 自动中文支持，优先使用系统中文字体
+- 表格自动适应页面宽度，表头居中，隔行变色更清晰
+- 支持标题层级、代码块、引用块、列表等标准 Markdown 格式
+- 支持通过内嵌 HTML/CSS 自定义字体大小、颜色、背景色
+
 ## Python API
 
 ```python
@@ -80,6 +119,10 @@ text = extractor.extract("presentation.pptx")
 # 提取xlsx
 extractor = XlsxExtractor()
 text = extractor.extract("spreadsheet.xlsx")
+
+# 提取md
+extractor = MarkdownExtractor()
+text = extractor.extract("document.md")
 
 # 提取网页
 extractor = WebExtractor(cookie_file="cookie.txt")

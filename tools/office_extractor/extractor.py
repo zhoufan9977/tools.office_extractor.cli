@@ -5,6 +5,7 @@ from abc import ABC, abstractmethod
 from typing import List, Optional
 
 import mammoth
+import markdown
 from pptx import Presentation
 from openpyxl import load_workbook
 import requests
@@ -102,6 +103,27 @@ class XlsxExtractor(BaseExtractor):
                 wb.close()
 
 
+class MarkdownExtractor(BaseExtractor):
+    """Extract plain text from .md files by converting Markdown -> HTML -> plain text."""
+
+    def extract(self, file_path: str) -> str:
+        try:
+            with open(file_path, "r", encoding="utf-8") as f:
+                md_content = f.read()
+
+            # Convert Markdown to HTML
+            html = markdown.markdown(md_content, extensions=['tables', 'fenced_code', 'codehilite', 'toc'])
+
+            # Extract plain text from HTML
+            soup = BeautifulSoup(html, "html.parser")
+            text = soup.get_text(separator="\n")
+
+            return self.clean_text(text)
+        except Exception as e:
+            logger.error(f"Failed to extract Markdown from {file_path}: {e}")
+            raise
+
+
 class WebExtractor(BaseExtractor):
     """Extract text content from web URLs.
 
@@ -183,6 +205,8 @@ class ExtractorFactory:
         ".ppsx": PptxExtractor,
         ".xlsx": XlsxExtractor,
         ".xlsm": XlsxExtractor,
+        ".md": MarkdownExtractor,
+        ".markdown": MarkdownExtractor,
     }
 
     @classmethod

@@ -28,6 +28,9 @@ def should_skip(path: str) -> bool:
     # Skip already extracted .txt files
     if filename.endswith(".txt"):
         return True
+    # Skip generated PDF files to avoid re-converting outputs
+    if filename.endswith(".pdf"):
+        return True
     return False
 
 
@@ -136,6 +139,44 @@ def extract_directory(
     return success_count
 
 
+def convert_md_to_pdf_directory(
+    input_dir: str,
+    output_dir: str,
+    css_path: Optional[str] = None
+) -> int:
+    """Convert all .md files recursively from input directory to PDF.
+
+    Returns number of successfully converted files.
+    """
+    from .converter import MarkdownPdfConverter
+    input_dir = os.path.abspath(input_dir)
+    output_dir = os.path.abspath(output_dir)
+    success_count = 0
+    converter = MarkdownPdfConverter(css_path=css_path)
+
+    for root, dirs, files in os.walk(input_dir):
+        for filename in files:
+            ext = os.path.splitext(filename)[1].lower()
+            if ext not in [".md", ".markdown"]:
+                continue
+
+            file_path = os.path.join(root, filename)
+            if should_skip(file_path):
+                continue
+
+            rel_path = os.path.relpath(file_path, input_dir)
+            output_file_path = os.path.join(
+                output_dir,
+                os.path.splitext(rel_path)[0] + ".pdf"
+            )
+
+            if converter.convert(file_path, output_file_path):
+                success_count += 1
+
+    logger.info(f"Done. Converted {success_count} markdown files to PDF in {output_dir}")
+    return success_count
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Extract text from documents (Office + web URLs) for RAG"
@@ -166,6 +207,18 @@ def main():
     )
     parser_dir.add_argument("--cookie", help="Cookie file for web extraction")
 
+    # md-to-pdf command
+    parser_md = subparsers.add_parser("md-to-pdf", help="Convert Markdown file to PDF")
+    parser_md.add_argument("input", help="Input Markdown file path")
+    parser_md.add_argument("output", help="Output PDF file path")
+    parser_md.add_argument("--css", help="Custom CSS file path (optional)")
+
+    # md-to-pdf-dir command
+    parser_md_dir = subparsers.add_parser("md-to-pdf-dir", help="Convert all Markdown files in directory to PDF")
+    parser_md_dir.add_argument("input_dir", help="Input directory containing .md files")
+    parser_md_dir.add_argument("output_dir", help="Output directory for PDF files")
+    parser_md_dir.add_argument("--css", help="Custom CSS file path (optional)")
+
     args = parser.parse_args()
 
     if args.command == "extract-file":
@@ -183,6 +236,18 @@ def main():
         )
         logger.info(f"Done. Extracted {count} files.")
         sys.exit(0)
+    elif args.command == "md-to-pdf":
+        from .converter import MarkdownPdfConverter
+        converter = MarkdownPdfConverter(css_path=args.css)
+        success = converter.convert(args.input, args.output)
+        sys.exit(0 if success else 1)
+    elif args.command == "md-to-pdf-dir":
+        count = convert_md_to_pdf_directory(
+            args.input_dir,
+            args.output_dir,
+            css_path=args.css
+        )
+        sys.exit(0 if count > 0 else 1)
 
 
 if __name__ == "__main__":
